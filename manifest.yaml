@@ -1,0 +1,15 @@
+manifestVersion: 1
+name: "@puddleworks/recipe-check"
+version: "2026.12.08.1"
+description: "For one recipe id, send its agreed phrases and the extra phrases set for it through the desk's @puddleworks/recipes match, execute the ones that match it and only read, and say per phrase whether it passed, without calling a model."
+repository: "https://github.com/puddle-works/recipe-check"
+license: MIT
+visibility: private
+additionalFiles:
+  - README.md
+  - LICENSE
+  - recipe-check.app-definition.json
+models:
+  - recipe_check.ts
+workflows:
+  - workflow-recipe-check.yaml
