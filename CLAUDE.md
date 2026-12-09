@@ -114,36 +114,28 @@ Anything on this list, or anything beyond the purpose above, needs a new
 spec. Do not add it here, and do not add permissions or secrets the
 settings above do not name.
 
-## Finishing the draft
+## How it is built
 
-1. Replace the `run` stub in `extensions/models/recipe_check.ts` with the
-   real behaviour. Keep the argument names: the workflow and the run form
-   depend on them.
-2. Give `ResultSchema.items` the shape of the output above, and add tests for
-   the behaviour to `extensions/models/recipe_check_test.ts`. Leave the
-   generated tests as they are: they stub `run`, so they keep passing. Tests
-   of the behaviour call `run` directly with working settings.
-3. If the tests need permissions (`--allow-read`, `--allow-net`, …), add the
-   same flags to the "Test it" command in `README.md` and to the test commands
-   in `.github/workflows/ci.yml`, and, if the repo has a `Makefile`, to its
-   `test` target.
-4. `deno check` and `deno test` must pass before review.
-
-A web UI is Preact rendered on the server, written with `h()` in `.ts`,
-because the swamp registry rejects `.tsx`. The Factory's viewer works this
-way.
+- `extensions/models/_lib/check.ts` holds the check. Everything it reaches
+  outside itself comes through `Ports`; `recipe_check.ts` builds them from the
+  method's context (`runModel`, `readModelData`, `queryData`, `repoDir`), and
+  `_lib/check_test.ts` tests the check against a fake desk.
+- It runs the desk's recipes engine by definition, `recipe-check-recipes`,
+  never by type (that would create a definition) and never by shelling out to
+  swamp. A run makes at most 81 `runModel` calls (sync, 40 matches, 40
+  executes); swamp allows 100.
+- Match and execute results are read from `runModel`'s `resources`.
+- The result is written as spec `result`, instance `recipe-check`, which the
+  recipe's `dataName` reads; the instance name keeps it apart from the
+  recipes engine's own `result`.
+- Tests need `--allow-read` only.
 
 ## Recipe
 
-These phrases were agreed for this app:
-
-- "check recipe capture-latest": Pass or fail for each phrase of the capture-latest recipe: the recipe it matched, the captured pieces and whether an answer came back, then the totals.
-- "check recipe github-ci-status": The same for github-ci-status.
-
-No recipe was drafted, so they don't reach it yet. The recipe's piece "recipe" is a word, and the example phrases can't show which word it is, so the pattern has to be written by hand.
-
-If the app can answer them with one method after all, write
-`workflows/workflow-recipe-check-recipe.yaml` by hand, list it in `manifest.yaml` and
-label the manifest `puddlerouter-recipe`. Readiness then checks it.
+`workflows/workflow-recipe-check-recipe.yaml` holds the recipe: "check recipe
+ID" or "test the recipe ID", case ignored, with a trailing `.`, `?` or `!`
+left out. The id is a word. Its tests in `recipe_check_test.ts` check the
+pattern against the agreed phrases and render the answer the way the engine
+does.
 
 <!-- END puddleworks-factory app section -->

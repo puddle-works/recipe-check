@@ -18,6 +18,13 @@
  * @module
  */
 import { z } from "npm:zod@4";
+import {
+  type Check,
+  checkRecipe,
+  type DataRecord,
+  type Ports,
+  type RunResult,
+} from "./_lib/check.ts";
 
 /** Settings fixed once per model instance by the builder, not the person running it. */
 export const GlobalArgsSchema = z.object({
@@ -43,21 +50,68 @@ export type RunArgs = z.infer<typeof RunArgsSchema>;
 /**
  * One run's result. One record per run: the recipe id, the @puddleworks/recipes version and recipe index it ran against, and per phrase whether it should match, the recipe it matched (or none), the captured pieces, whether it was executed (or why not: the recipe writes), the answer (answered, empty with the recipe's empty answer, or failed) and pass or fail; then the totals. Shown as one line per phrase and a totals line. An id no recipe has gives "No recipe with that id."
  */
+export const PhraseSchema = z.object({
+  phrase: z.string(),
+  expect: z.enum(["match", "noMatch"]),
+  from: z.enum(["request", "file"]),
+  matched: z.string().nullable(),
+  captures: z.array(z.string()),
+  executed: z.boolean(),
+  notExecuted: z.string().nullable(),
+  answer: z.enum(["answered", "empty", "failed"]).nullable(),
+  text: z.string(),
+  error: z.string(),
+  ms: z.number(),
+  status: z.enum(["passed", "failed", "sibling", "notExecuted", "notRun"]),
+  passed: z.boolean(),
+});
+
 export const ResultSchema = z.object({
   args: RunArgsSchema,
-  items: z.array(z.unknown()),
+  recipe: z.string().default(""),
+  found: z.boolean().default(false),
+  recipesVersion: z.string().default("unknown"),
+  index: z.object({
+    syncedAt: z.string().nullable(),
+    synced: z.boolean(),
+  }).default({ syncedAt: null, synced: false }),
+  sourceVersion: z.string().default(""),
+  error: z.string().default(""),
+  items: z.array(PhraseSchema).default([]),
+  totals: z.object({
+    passed: z.number(),
+    failed: z.number(),
+    siblings: z.number(),
+    skipped: z.number(),
+    total: z.number(),
+  }).default({ passed: 0, failed: 0, siblings: 0, skipped: 0, total: 0 }),
+  heading: z.string().default(""),
+  summary: z.string().default(""),
+  lines: z.array(z.object({ text: z.string() })).default([]),
   ranAt: z.iso.datetime(),
 });
 /** One run's result, as written to the result resource. */
 export type Result = z.infer<typeof ResultSchema>;
 
+/** The result's instance name, which the recipe's `dataName` reads. */
+export const RESULT_NAME = "recipe-check";
+
+/** What `run` reaches the desk through; `execute` sets it from the method's context. */
+export const ports: { current: Ports | null } = { current: null };
+
 /**
  * For one recipe id, send its agreed phrases and the extra phrases set for it through the desk's @puddleworks/recipes match, execute the ones that match it and only read, and say per phrase whether it passed, without calling a model.
- *
- * TODO(draft): implement. Returns no items until then.
  */
-export function run(_args: RunArgs, _settings: GlobalArgs): Promise<unknown[]> {
-  return Promise.resolve([]);
+export function run(
+  args: RunArgs,
+  settings: GlobalArgs,
+): Promise<Check | unknown[]> {
+  if (!ports.current) {
+    return Promise.reject(
+      new Error("run needs the method's context: call it through the model"),
+    );
+  }
+  return checkRecipe(args.recipe, settings, ports.current);
 }
 
 /** What the run method calls. Tests swap `run` here to check the wiring without the real behaviour. */
@@ -65,11 +119,60 @@ export const behaviour = { run };
 
 interface MethodContext {
   globalArgs: GlobalArgs;
+  repoDir?: string;
   writeResource: (
     specName: string,
     name: string,
     data: Record<string, unknown>,
   ) => Promise<{ name: string }>;
+  readModelData?: (
+    modelName: string,
+    specName?: string,
+  ) => Promise<DataRecord[]>;
+  queryData?: (predicate: string) => Promise<unknown[]>;
+  runModel?: (options: {
+    definition: string;
+    method: string;
+    arguments: Record<string, unknown>;
+  }) => Promise<unknown>;
+}
+
+function missing(name: string): never {
+  throw new Error(`this swamp gives methods no ${name}; recipe-check needs it`);
+}
+
+function home(): string {
+  try {
+    return Deno.env.get("HOME") ?? "";
+  } catch {
+    return "";
+  }
+}
+
+/** The ports of a real run, from the method's context. */
+export function portsFrom(context: MethodContext): Ports {
+  return {
+    repoDir: context.repoDir ?? missing("repoDir"),
+    home: home(),
+    now: () => Date.now(),
+    realPath: (path) => Deno.realPath(path).catch(() => path),
+    readFile: async (path) => {
+      try {
+        return await Deno.readTextFile(path);
+      } catch (e) {
+        if (e instanceof Deno.errors.NotFound) return null;
+        throw e;
+      }
+    },
+    runModel: async (call) =>
+      (await (context.runModel ?? missing("runModel"))(call)) as RunResult,
+    readModelData: (modelName, specName) =>
+      (context.readModelData ?? missing("readModelData"))(modelName, specName),
+    queryData: async (predicate) =>
+      (await (context.queryData ?? missing("queryData"))(
+        predicate,
+      )) as DataRecord[],
+  };
 }
 
 /** The `@puddleworks/recipe-check` model: one `run` method that writes one result. */
@@ -92,10 +195,24 @@ export const model = {
         "For one recipe id, send its agreed phrases and the extra phrases set for it through the desk's @puddleworks/recipes match, execute the ones that match it and only read, and say per phrase whether it passed, without calling a model.",
       arguments: RunArgsSchema,
       execute: async (args: RunArgs, context: MethodContext) => {
-        const items = await behaviour.run(args, context.globalArgs);
-        const result: Result = { args, items, ranAt: new Date().toISOString() };
-        const handle = await context.writeResource("result", "result", result);
-        return { dataHandles: [handle] };
+        ports.current = context.repoDir ? portsFrom(context) : null;
+        try {
+          const out = await behaviour.run(args, context.globalArgs);
+          const body = Array.isArray(out) ? { items: out } : out;
+          const result: Result = ResultSchema.parse({
+            ...body,
+            args,
+            ranAt: new Date().toISOString(),
+          });
+          const handle = await context.writeResource(
+            "result",
+            RESULT_NAME,
+            result,
+          );
+          return { dataHandles: [handle] };
+        } finally {
+          ports.current = null;
+        }
       },
     },
   },

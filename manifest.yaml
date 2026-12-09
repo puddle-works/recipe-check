@@ -13,3 +13,9 @@ models:
   - recipe_check.ts
 workflows:
   - workflow-recipe-check.yaml
+  - workflow-recipe-check-recipe.yaml
+labels:
+  - puddlerouter-recipe
+  - effects-read
+dependencies:
+  - '@puddleworks/recipes'

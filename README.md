@@ -24,26 +24,74 @@ Spec: [where it was agreed](http://127.0.0.1:3002/requests/6fbbfe2a-6618-423a-b5
   `workflows/workflow-recipe-check.yaml`
 - Delivery method: `packaged_script`
 
-Create the model instance the workflow runs:
+- Recipe: `recipe-check` in `workflows/workflow-recipe-check-recipe.yaml`
+  ("check recipe ID", "test the recipe ID")
+
+### Set it up in the desk
+
+recipe-check must run in the desk: the swamp repo the router runs in, where
+`@puddleworks/recipes` is installed. It refuses to run anywhere else, because
+it checks the recipes that repo has. In the desk (`~/dev/puddleworks-desk`
+below), create two model instances:
 
 ```bash
+cd ~/dev/puddleworks-desk
 swamp model create @puddleworks/recipe-check recipe-check-model \
-  --global-arg deskDir=<deskDir> \
-  --global-arg phrasesFile=<phrasesFile>
+  --global-arg deskDir=~/dev/puddleworks-desk \
+  --global-arg phrasesFile=recipe-check-phrases.yaml
+swamp model create @puddleworks/recipes recipe-check-recipes
 ```
 
-Run it:
+`recipe-check-recipes` is the recipes engine this check matches and runs
+phrases with. It keeps its own recipe index, so a check never changes the
+index the router uses. The check syncs it when it has none or another
+recipes index in the desk is newer; the heading says when it was synced.
+
+A relative `phrasesFile` is read in the desk; `~` is your home folder.
+
+### The phrases file
+
+Extra phrases per recipe id, beside the agreed phrases the recipe's request
+has. A missing file, or a recipe it doesn't name, means no extra phrases.
+
+```yaml
+capture-latest:
+  match:            # should reach capture-latest
+    - what's the latest request
+  noMatch:          # should not reach it
+    - what's the latest commit
+```
+
+### Run it
+
+Ask the router "check recipe capture-latest", or run it by hand:
 
 ```bash
-swamp workflow run @puddleworks/recipe-check --input recipe=<recipe>
+cd ~/dev/puddleworks-desk
+swamp workflow run @puddleworks/recipe-check --input recipe=capture-latest
 ```
 
-Test it:
+Each phrase gives one line, failures first, then the totals. A phrase is
+matched; a match to the recipe is executed in shadow mode, so a recipe that
+would ask first doesn't run, and only a recipe that reads is executed. A
+request phrase that reaches another recipe written for the same request is
+shown as belonging to it and not counted. At most 40 phrases are checked.
+
+Every run, through the router or by hand, starts no execute after 6 seconds
+and no phrase after 10, because the router gives a whole turn 15 seconds;
+the summary says how many phrases that left out. In the desk a phrase takes
+about half a second, matched and executed, so about 18 fit.
+
+A check that has to sync its index first takes about 20 seconds more, which
+is longer than the router waits: the first check after the recipes change is
+best run by hand. Later checks reuse the index.
+
+### Test it
 
 ```bash
 DENO=$(swamp doctor extensions --json | jq -r '.denoPath')
 $DENO check extensions/models/recipe_check.ts
-$DENO test extensions/models/recipe_check_test.ts
+$DENO test --allow-read extensions/models/
 ```
 
 CI (`.github/workflows/ci.yml`) runs the tests and a publish dry run. The
