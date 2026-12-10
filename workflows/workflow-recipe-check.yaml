@@ -1,0 +1,35 @@
+id: c1876919-b36d-43b7-86a3-cbc9261f2c61
+name: "@puddleworks/recipe-check"
+description: "For one recipe id, send its agreed phrases and the extra phrases set for it through the desk's @puddleworks/recipes match, execute the ones that match it and only read, and say per phrase whether it passed, without calling a model."
+version: 1
+tags:
+  puddle: "true"
+  maxReruns: "5"
+  maxWallClock: "30m"
+
+inputs:
+  type: object
+  properties:
+    recipe:
+      type: string
+      description: "The id of the recipe to check, as its puddlerouterRecipe tag gives it (letters, digits, dots, hyphens and underscores)."
+  required:
+    - recipe
+
+jobs:
+  - name: main
+    description: "Run recipe-check once with the user's inputs."
+    dependsOn: []
+    weight: 0
+    steps:
+      - name: run
+        description: "One record per run: the recipe id, the @puddleworks/recipes version and recipe index it ran against, and per phrase whether it should match, the recipe it matched (or none), the captured pieces, whether it was executed (or why not: the recipe writes), the answer (answered, empty with the recipe's empty answer, or failed) and pass or fail; then the totals. Shown as one line per phrase and a totals line. An id no recipe has gives \"No recipe with that id.\""
+        dependsOn: []
+        weight: 0
+        allowFailure: false
+        task:
+          type: model_method
+          modelIdOrName: recipe-check-model
+          methodName: run
+          inputs:
+            recipe: ${{ inputs.recipe }}

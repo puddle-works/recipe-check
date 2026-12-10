@@ -1,0 +1,103 @@
+{
+  "format": "puddleworks.dev/outcome-spec/v1",
+  "request": {
+    "id": "6fbbfe2a-6618-423a-b562-e460657eb69f",
+    "title": "Test recipes against phrases",
+    "initialDescription": "Sends positive and negative phrases through recipe matching or the live router, checks tags against source, and executes samples. It reports per-phrase matches and answers and can record a router test in Capture.\n\nDredge found this in 4 agent sessions (Claude Code and Amp) and suggests a behavior named @puddleworks/recipe-check. Scores out of 10: swampability 7.4, fun 6.6, enterprisiness 5.4. All check whether recipes answer the agreed phrases..\n\nClaude Code (4):\n- (local session log, not included)\n- (local session log, not included)\n- (local session log, not included)\n- (local session log, not included)\nAmp (1):\n- https://ampcode.com/threads/T-01a1bfcb-fd14-7158-9e2d-c10828d61a42",
+    "currentProcess": "Done by hand in Claude Code and Amp sessions today. Commands seen:\n- for t in \"last 5 things in capture\" \"show me the last 3 requests in capture\" \"fix the last 5 things in capture code\"; do swamp behavior run recipes match --input \"text=$t\" --input repoDir=$PWD --json; done\n- swamp behavior run recipes execute --input recipeId=capture-latest --input 'captures:json=[\"5\"]' --input repoDir=$PWD --input sessionId=test-capture-latest --json\n- swamp workflow run @puddleworks/recipes-sync --repo-dir $DESK --input repoDir=$DESK --json | jq -r .status\n- swamp behavior run recipes match --repo-dir $DESK --input repoDir=$DESK --input \"text=$P\" --json\n- swamp data query 'behavior(\"recipes\") && name == \"match\"' --repo-dir $DESK --select content --json\n- swamp repo init --tool claude; swamp extension pull @webframp/github@2026.10.14.1 --force; swamp extension pull @puddleworks/recipes@2026.11.10.1; swamp behavior create @webframp/github github --json; swamp behavior create @puddleworks/recipes recipes --json\n- for repo in puddle-works/puddlerouter puddle-works/puddleworks-capture cli/cli puddle-works/puddleworks-ui puddle-works/no-such-repo-74; do swamp behavior run recipes match --input repoDir=$SC --input \"text=$T\" --json; swamp behavior run recipes execute --input repoDir=$SC --input recipeId=... --in…\n- gh api \"search/issues?q=repo:$r+type:issue+state:open&per_page=1\" -q .total_count\n- $D run --allow-read $SC/parse_check.ts\n- grep -h puddlerouterRecipe packs/github/workflows/*.yaml\n- rg -n -l \"github-ci-status|github-open-prs\" puddlerecipes puddlerouter\n- node /tmp/f28/m.mjs\n- jq -nc --arg p \"$p\" '{session_id:\"router-test-74\", hook_event_name:\"UserPromptSubmit\", cwd:\"~/dev/puddleworks-desk\", prompt:$p}' | PUDDLEROUTER_MODE=live PUDDLEROUTER_REPO=\"$HOME/dev/puddleworks-desk\" bash \"$HOME/dev/puddlerouter/hooks/puddlerouter.sh\"\n- gh api repos/puddle-works/puddlerouter --jq .open_issues_count\n- swamp behavior run capture record_router_test --repo-dir ~/dev/puddleworks-desk --input as=... --input id=74 --input version=2026.11.13.1 --input 'results=[...]'",
+    "url": "http://127.0.0.1:3002/requests/6fbbfe2a-6618-423a-b562-e460657eb69f"
+  },
+  "specification": {
+    "version": 1,
+    "problemStatement": "To check that a recipe answers the phrases it should, and leaves alone the ones it should not, I loop over phrases by hand with recipes match and recipes execute, read the match records with data queries, and compare the result with what I expected. Before recording a router test in Capture I do this again. #173 asked for the same.",
+    "desiredOutcome": "A swamp behavior, @puddleworks/recipe-check, that takes a recipe and a list of phrases, each marked should match or should not match, runs each through the desk's recipes match, executes the ones that match, and reports per phrase whether it matched the expected recipe, what it captured, and whether the answer was non-empty or the recipe's whenEmpty answer. A recipe answers \"check recipe capture-latest\" without calling a model.",
+    "scope": {
+      "in": [
+        "A recipe id and its phrases: positive phrases from the recipe's own examples by default, plus extra positive and negative phrases set per recipe",
+        "Running each phrase through recipes match in the desk (~/dev/puddleworks-desk, a setting), after a recipes sync",
+        "Executing each matched phrase with recipes execute and recording the answer, or the whenEmpty answer",
+        "Per phrase: expected and actual recipe, captured pieces, answered or empty or failed, and pass or fail",
+        "One record per run, with the recipes extension version it ran against"
+      ],
+      "out": [
+        "Recording a router test in Capture (record_router_test); the results can be passed to it by hand",
+        "Running phrases through the live puddlerouter hook",
+        "Checking pack tags against source repos",
+        "Changing any recipe"
+      ]
+    },
+    "constraints": [
+      "Changes no recipe and no Capture request",
+      "Answered without calling any model",
+      "Executes only recipes whose effects are read; a recipe that writes is matched but not executed, and that is reported"
+    ],
+    "assumptions": [
+      "The recipes extension is installed in the desk"
+    ],
+    "acceptanceCriteria": [
+      {
+        "id": "AC1",
+        "text": "Asked \"check recipe capture-latest\", it runs every example phrase of capture-latest and each listed extra phrase, and answers pass or fail per phrase with the recipe matched, the captured pieces and whether an answer came back"
+      },
+      {
+        "id": "AC2",
+        "text": "A should-not-match phrase that matches the recipe is a failure, naming the phrase"
+      },
+      {
+        "id": "AC3",
+        "text": "A should-match phrase that matches a different recipe or none is a failure, naming what matched"
+      },
+      {
+        "id": "AC4",
+        "text": "A recipe id that does not exist is answered \"No recipe with that id.\""
+      },
+      {
+        "id": "AC5",
+        "text": "A recipe whose effects write is never executed"
+      }
+    ],
+    "recipe": {
+      "examples": [
+        {
+          "phrase": "check recipe capture-latest",
+          "answer": "Pass or fail for each phrase of the capture-latest recipe: the recipe it matched, the captured pieces and whether an answer came back, then the totals."
+        },
+        {
+          "phrase": "check recipe github-ci-status",
+          "answer": "The same for github-ci-status."
+        }
+      ],
+      "pieces": [
+        {
+          "name": "recipe",
+          "shape": "word"
+        }
+      ],
+      "whenEmpty": "No recipe with that id.",
+      "candidateExtensions": [
+        "@puddleworks/recipes"
+      ]
+    },
+    "effects": {
+      "kind": "read",
+      "changes": []
+    }
+  },
+  "agreement": {
+    "agreedBy": {
+      "name": "Mark Ellens",
+      "email": ""
+    },
+    "agreedAt": "2026-11-30T17:41:07.249Z",
+    "specHash": "bfa0dd4d4b39db709c5ad8a28cdbc274b93e1d25b078dc6cba7fb3e05114f79a"
+  },
+  "participants": [
+    {
+      "role": "outcome_owner",
+      "name": "Mark Ellens",
+      "email": ""
+    }
+  ],
+  "openQuestions": [],
+  "exportedAt": "2026-12-08T15:48:15.955Z"
+}

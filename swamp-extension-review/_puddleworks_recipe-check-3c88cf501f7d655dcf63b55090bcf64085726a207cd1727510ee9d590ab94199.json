@@ -1,0 +1,16 @@
+{"extension":"@puddleworks/recipe-check","version":"2026.12.08.1","reviewedAt":"2026-12-10T11:32:15Z","dimensions":[
+{"id":"credentials-secrets","verdict":"pass","note":"Carried from round 1: no secrets; both settings are non-sensitive paths. The new log lines carry only the recipe id and counts."},
+{"id":"logging-quality","verdict":"pass","note":"R1-1 fixed in 727c498: info on entry ('Checking recipe {recipe}') and on completion (recipe plus totals) with structured placeholders, and nothing sensitive. Tested. Low: the end line is logged just before writeResource rather than after it."},
+{"id":"error-handling","verdict":"pass","note":"Carried from round 1. The change adds no throw paths; the logger is optional-chained."},
+{"id":"testing-completeness","verdict":"pass","note":"Round 1's verdict, plus the new test checking both log lines' messages and props. 39 tests pass."},
+{"id":"idempotency-resilience","verdict":"pass","note":"Carried from round 1."},
+{"id":"api-contracts","verdict":"pass","note":"Carried from round 1. The logger call shape matches puddlerecipes' context.logger.info(message, props)."},
+{"id":"resource-management","verdict":"pass","note":"Carried from round 1: ports.current is still cleared in finally."},
+{"id":"published-surface-hygiene","verdict":"pass","note":"Carried from round 1. The README change adds only a repo-relative path; the git-history email (R1-4) was accepted by the owner and is outside the archive."},
+{"id":"schema-strictness","verdict":"pass","note":"Carried from round 1."},
+{"id":"lifetime-gc","verdict":"pass","note":"Carried from round 1."},
+{"id":"crud-completeness","verdict":"na","note":"Carried from round 1: a per-run check, not a CRUD lifecycle."},
+{"id":"preflight-checks","verdict":"na","note":"Carried from round 1."},
+{"id":"instance-names","verdict":"pass","note":"Carried from round 1."},
+{"id":"data-access","verdict":"pass","note":"Carried from round 1."},
+{"id":"version-upgrades","verdict":"na","note":"Carried from round 1: first version, 2026.12.08.1."}]}

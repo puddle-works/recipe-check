@@ -1,0 +1,35 @@
+id: 8558d2a6-1b33-42a3-b808-b366f09ca28e
+name: "@puddleworks/recipe-check-recipe"
+description: "The puddlerouter recipe for recipe-check: \"check recipe <id>\" or \"test the recipe <id>\" runs recipe-check-model's run for that id and shows one line per phrase, failures first, then the totals."
+version: 1
+tags:
+  maxReruns: "3"
+  maxWallClock: "1m"
+  puddlerouterRecipe: '{"id":"recipe-check","pattern":"(?:check|test) (?:the )?recipe ([a-z0-9][a-z0-9-]{0,63})[?.!]?","inputs":{"recipe":{"capture":1,"as":"word"}},"extension":"@puddleworks/recipe-check","dataName":"recipe-check","each":{"path":"lines","line":"{text}"},"template":"{heading}\n{lines}\n{summary}","empty":"No recipe with that id.","source":{"url":"http://127.0.0.1:3002/requests/6fbbfe2a-6618-423a-b562-e460657eb69f","version":1}}'
+
+inputs:
+  type: object
+  properties:
+    recipe:
+      type: string
+      description: "The id of the recipe to check."
+  required:
+    - recipe
+
+jobs:
+  - name: main
+    description: "Check one recipe."
+    dependsOn: []
+    weight: 0
+    steps:
+      - name: run
+        description: "Check the recipe against its phrases."
+        dependsOn: []
+        weight: 0
+        allowFailure: false
+        task:
+          type: model_method
+          modelIdOrName: recipe-check-model
+          methodName: run
+          inputs:
+            recipe: ${{ inputs.recipe }}

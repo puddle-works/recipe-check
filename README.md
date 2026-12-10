@@ -1,60 +1,99 @@
-# puddle-template
+# Test recipes against phrases
 
-Template for a puddle repo ([ADR-004][adr]): one repo per puddle, created from
-this one. A repo made from it passes `make test` and a publish dry run before
-anything is written.
+For one recipe id, send its agreed phrases and the extra phrases set for it through the desk's @puddleworks/recipes match, execute the ones that match it and only read, and say per phrase whether it passed, without calling a model.
 
-## What is in it
+## For the user
 
-| Path | What it is |
-|---|---|
-| `.swamp.yaml`, `.gitignore`, `CLAUDE.md` | Swamp repo files from `swamp repo init` |
-| `extensions/models/` | The puddle's extension and its tests. Ships with a placeholder `example.ts` |
-| `workflows/` | Swamp workflows. Each one needs a `workflow-*.yaml` file name, its own UUID `id`, and `maxReruns` and `maxWallClock` tags. swamp skips a file without the name or the id |
-| `manifest.yaml` | The extension's publish manifest (placeholder; `models:` lists bare file names) |
-| `contracts.ts` | Maps model instances that workflows read to the data they write |
-| `Makefile`, `puddle.mk` | `make test`, `contracts-check`, `guardrails-check`, `publish` |
-| `.github/workflows/ci.yml` | Tests plus the reusable checks and publish dry run from [puddle-tooling][tooling] |
-| `optional/launcher/` | Containerfile skeleton for a puddle that ships a launcher |
+Your builder will give you a one-line command to run it. It asks for the values below.
 
-## Make a puddle from it
+| What to enter | Kind | Default |
+|---|---|---|
+| The id of the recipe to check, as its puddlerouterRecipe tag gives it (letters, digits, dots, hyphens and underscores). | string | required |
 
-Click **Use this template** on GitHub, or:
+**You get:** One record per run: the recipe id, the @puddleworks/recipes version and recipe index it ran against, and per phrase whether it should match, the recipe it matched (or none), the captured pieces, whether it was executed (or why not: the recipe writes), the answer (answered, empty with the recipe's empty answer, or failed) and pass or fail; then the totals. Shown as one line per phrase and a totals line. An id no recipe has gives "No recipe with that id."
 
-```sh
-gh repo create puddle-works/<slug> --template puddle-works/puddle-template --private
+## For the builder
+
+Built by puddleworks-factory from the app spec `recipe-check`. The check itself is in `extensions/models/_lib/check.ts`.
+See [CLAUDE.md](CLAUDE.md) for the bounded purpose and what is out of scope.
+
+Spec: [where it was agreed](http://127.0.0.1:3002/requests/6fbbfe2a-6618-423a-b562-e460657eb69f), version 1, hash `bfa0dd4d4b39db709c5ad8a28cdbc274b93e1d25b078dc6cba7fb3e05114f79a`.
+
+- Extension: `@puddleworks/recipe-check` in `extensions/models/recipe_check.ts`
+- Entry point: workflow `@puddleworks/recipe-check` in
+  `workflows/workflow-recipe-check.yaml`
+- Delivery method: `packaged_script`
+
+- Recipe: `recipe-check` in `workflows/workflow-recipe-check-recipe.yaml`
+  ("check recipe ID", "test the recipe ID")
+
+### Set it up in the desk
+
+recipe-check must run in the desk: the swamp repo the router runs in, where
+`@puddleworks/recipes` is installed. It refuses to run anywhere else, because
+it checks the recipes that repo has. In the desk (`~/dev/puddleworks-desk`
+below), create two model instances:
+
+```bash
+cd ~/dev/puddleworks-desk
+swamp model create @puddleworks/recipe-check recipe-check-model \
+  --global-arg deskDir=~/dev/puddleworks-desk \
+  --global-arg phrasesFile=recipe-check-phrases.yaml
+swamp model create @puddleworks/recipes recipe-check-recipes
 ```
 
-Then replace the placeholders:
+`recipe-check-recipes` is the recipes engine this check matches and runs
+phrases with. It keeps its own recipe index, so a check never changes the
+index the router uses. The check syncs it when it has none or another
+recipes index in the desk is newer; the heading says when it was synced.
 
-1. Rename the extension in `manifest.yaml`, `extensions/models/` and `contracts.ts`
-   (delete `example.ts`, its test and `workflows/workflow-example.yaml` once
-   yours exist).
-2. Rewrite this README and the puddle section of `CLAUDE.md`.
-3. Set `visibility:` in `manifest.yaml` (and `visibility:` in `ci.yml`). The repo's
-   visibility follows the extension's.
-4. Add the `SWAMP_API_KEY` and `SWAMP_SIGNIN_TOKEN` repository secrets (see
-   [puddle-tooling][tooling]) so the publish dry run can run.
-5. Run `swamp repo init --force --tool claude` so the repo gets its own `repoId`.
+A relative `phrasesFile` is read in the desk; `~` is your home folder.
 
-## A web UI
+### The phrases file
 
-A web UI is Preact rendered on the server, written with `h()` in `.ts`, because
-the swamp registry rejects `.tsx`. Capture's page works this way ([ADR-006][ui]).
+Extra phrases per recipe id, beside the agreed phrases the recipe's request
+has. A missing file, or a recipe it doesn't name, means no extra phrases.
 
-## Checks
-
-```sh
-make test
-make contracts-check
-make guardrails-check
-make publish VISIBILITY=private DRY_RUN=1   # stops after the dry run
+```yaml
+capture-latest:
+  match:            # should reach capture-latest
+    - what's the latest request
+  noMatch:          # should not reach it
+    - what's the latest commit
 ```
 
-`puddle.mk` fetches the checks from the puddle-tooling release named by
-`TOOLING_REF` (default `v0.1.1`). Move to a newer release by changing it there
-and the `@vX.Y.Z` and `tooling-ref` in `ci.yml` together.
+### Run it
 
-[adr]: https://github.com/puddle-works/puddleworks-apps/blob/main/docs/adr/ADR-004-one-repo-per-puddle.md
-[tooling]: https://github.com/puddle-works/puddle-tooling
-[ui]: https://github.com/puddle-works/puddleworks-capture/blob/main/docs/adr/ADR-006-preact-on-the-server.md
+Ask the router "check recipe capture-latest", or run it by hand:
+
+```bash
+cd ~/dev/puddleworks-desk
+swamp workflow run @puddleworks/recipe-check --input recipe=capture-latest
+```
+
+Each phrase gives one line, failures first, then the totals. A phrase is
+matched; a match to the recipe is executed in shadow mode, so a recipe that
+would ask first doesn't run, and only a recipe that reads is executed. A
+request phrase that reaches another recipe written for the same request is
+shown as belonging to it and not counted. At most 40 phrases are checked.
+
+Every run, through the router or by hand, starts no execute after 6 seconds
+and no phrase after 10, because the router gives a whole turn 15 seconds;
+the summary says how many phrases that left out. In the desk a phrase takes
+about half a second, matched and executed, so about 18 fit.
+
+A check that has to sync its index first takes about 20 seconds more, which
+is longer than the router waits: the first check after the recipes change is
+best run by hand. Later checks reuse the index.
+
+### Test it
+
+```bash
+DENO=$(swamp doctor extensions --json | jq -r '.denoPath')
+$DENO check extensions/models/recipe_check.ts
+$DENO test --allow-read extensions/models/
+```
+
+CI (`.github/workflows/ci.yml`) runs the tests and a publish dry run. The
+dry run needs two repository secrets, `SWAMP_API_KEY` and
+`SWAMP_SIGNIN_TOKEN`: `swamp auth token create` prints both.

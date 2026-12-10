@@ -1,0 +1,65 @@
+{
+  "apiVersion": "puddleworks.dev/app-spec/v1",
+  "kind": "AppSpec",
+  "name": "recipe-check",
+  "title": "Test recipes against phrases",
+  "specification": {
+    "purpose": "For one recipe id, send its agreed phrases and the extra phrases set for it through the desk's @puddleworks/recipes match, execute the ones that match it and only read, and say per phrase whether it passed, without calling a model.",
+    "inputs": [
+      {
+        "name": "recipe",
+        "type": "string",
+        "description": "The id of the recipe to check, as its puddlerouterRecipe tag gives it (letters, digits, dots, hyphens and underscores).",
+        "required": true
+      }
+    ],
+    "output": "One record per run: the recipe id, the @puddleworks/recipes version and recipe index it ran against, and per phrase whether it should match, the recipe it matched (or none), the captured pieces, whether it was executed (or why not: the recipe writes), the answer (answered, empty with the recipe's empty answer, or failed) and pass or fail; then the totals. Shown as one line per phrase and a totals line. An id no recipe has gives \"No recipe with that id.\"",
+    "outOfScope": [
+      "Recording a router test in Capture (record_router_test); the results can be passed to it by hand",
+      "Running phrases through the live puddlerouter hook",
+      "Checking pack tags against source repos",
+      "Changing any recipe"
+    ],
+    "settings": [
+      {
+        "name": "deskDir",
+        "description": "The swamp repo the router runs in, where @puddleworks/recipes and Capture are installed (~/dev/puddleworks-desk). Its puddlerouter.yaml and synced recipe packs are what is checked.",
+        "sensitive": false
+      },
+      {
+        "name": "phrasesFile",
+        "description": "A YAML file of extra phrases per recipe id: phrases that should match the recipe and phrases that should not. A missing file means no extra phrases.",
+        "sensitive": false
+      }
+    ],
+    "recipe": {
+      "examples": [
+        {
+          "phrase": "check recipe capture-latest",
+          "answer": "Pass or fail for each phrase of the capture-latest recipe: the recipe it matched, the captured pieces and whether an answer came back, then the totals."
+        },
+        {
+          "phrase": "check recipe github-ci-status",
+          "answer": "The same for github-ci-status."
+        }
+      ],
+      "pieces": [
+        {
+          "name": "recipe",
+          "shape": "word"
+        }
+      ],
+      "whenEmpty": "No recipe with that id."
+    },
+    "recordedBy": "Mark Ellens",
+    "recordedAt": "2026-11-30T17:41:07.249Z"
+  },
+  "delivery": {
+    "method": "packaged_script"
+  },
+  "source": {
+    "url": "http://127.0.0.1:3002/requests/6fbbfe2a-6618-423a-b562-e460657eb69f",
+    "version": 1,
+    "specHash": "bfa0dd4d4b39db709c5ad8a28cdbc274b93e1d25b078dc6cba7fb3e05114f79a"
+  }
+}
