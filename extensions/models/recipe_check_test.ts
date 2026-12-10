@@ -257,3 +257,35 @@ Deno.test("run reaches the desk through the method's context", async () => {
   const r = writes[0] as unknown as Check;
   assertEquals([r.recipe, r.found, r.lines.length], ["git-status", true, 1]);
 });
+
+Deno.test("run logs the recipe id at the start and the totals at the end", async () => {
+  const totals = { passed: 2, failed: 1, siblings: 0, skipped: 1, total: 4 };
+  using _runStub = stub(
+    behaviour,
+    "run",
+    () =>
+      Promise.resolve(
+        { recipe: "git-status", found: true, totals } as unknown as Check,
+      ),
+  );
+  const logs: Array<[string, Record<string, unknown> | undefined]> = [];
+  await model.methods.run.execute(
+    RunArgsSchema.parse({ recipe: "git-status" }),
+    {
+      globalArgs: SETTINGS,
+      writeResource: (_spec, name) => Promise.resolve({ name }),
+      logger: {
+        info: (message, props) => {
+          logs.push([message, props]);
+        },
+      },
+    },
+  );
+  assertEquals(logs.length, 2);
+  assertEquals(logs[0][1], { recipe: "git-status" });
+  assert(logs[0][0].includes("{recipe}"));
+  assertEquals(logs[1][1], { recipe: "git-status", ...totals });
+  for (const key of ["recipe", "passed", "failed", "total"]) {
+    assert(logs[1][0].includes(`{${key}}`), `end line names {${key}}`);
+  }
+});
