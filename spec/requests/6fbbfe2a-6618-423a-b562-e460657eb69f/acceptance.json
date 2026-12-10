@@ -1,0 +1,6 @@
+{"criteria":[
+{"id":"AC1","tests":["AC1: every phrase is matched, executed and named with captures and answer","execute is called in shadow mode on the desk with the captures","phrases: request examples by source, file extras, missing file, duplicates","the recipe's pattern matches both agreed phrases and captures the id","the recipe calls this model's run with the captured id, on recipe-check-model","the recipe's answer shows heading, lines and summary; an unknown id gives the empty answer"]},
+{"id":"AC2","tests":["AC2: a noMatch phrase that matches the recipe fails; others pass; none executed"]},
+{"id":"AC3","tests":["AC3: a match phrase that matches another recipe or none fails, naming it","siblings: a request phrase of a sibling recipe belongs to it; a file phrase still fails","at most 40 phrases; failures come first and the summary names the first three"]},
+{"id":"AC4","tests":["AC4: an unknown id is not found, has no lines and runs no match","the recipe's answer shows heading, lines and summary; an unknown id gives the empty answer","the recipe calls this model's run with the captured id, on recipe-check-model"]},
+{"id":"AC5","tests":["AC5: a write recipe is never executed and says why; so is this check's own recipe","execute is called in shadow mode on the desk with the captures"]}]}
