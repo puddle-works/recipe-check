@@ -50,7 +50,7 @@ interface Desk {
   syncTo?: { recipes: PackRecipe[]; syncedAt: string };
   syncFails?: string;
   /** puddlerouter.yaml text. */
-  local?: string;
+  routerYaml?: string;
   /** Outcome specs by request id. */
   specs?: Record<string, { version: number; phrases: string[] }>;
   /** The phrases file text; undefined for missing. */
@@ -92,7 +92,7 @@ function fakeDesk(desk: Desk) {
     return all.find((r) => r.id === id)?.source;
   };
   const files: Record<string, string | undefined> = {
-    [`${DESK}/puddlerouter.yaml`]: desk.local,
+    [`${DESK}/puddlerouter.yaml`]: desk.routerYaml,
     [SETTINGS.phrasesFile]: desk.phrasesFile,
     [`${DESK}/.swamp/pulled-extensions/@puddleworks/recipes/manifest.yaml`]:
       desk.recipesManifest ??
@@ -100,7 +100,7 @@ function fakeDesk(desk: Desk) {
   };
   const ports: Ports = {
     repoDir: desk.repoDir ?? DESK,
-    home: "/home",
+    home: "/srv/me",
     now: () => clock,
     realPath: (p) => Promise.resolve(p.replace(/\/$/, "")),
     readFile: (p) => Promise.resolve(files[p] ?? null),
@@ -419,7 +419,7 @@ Deno.test("the recipe is found in puddlerouter.yaml first, then packs, then buil
     "    empty: Local empty.\n";
   const { check } = await run("stale-repos", {
     ...BASE,
-    local,
+    routerYaml: local,
     specs: {},
     phrasesFile: "stale-repos:\n  match: [list stale repos]\n",
     results: {
@@ -546,7 +546,7 @@ Deno.test("deskDir must be the repo the run is in", async () => {
 });
 
 Deno.test("~ in the settings is the home folder; a relative phrases file is in the desk", async () => {
-  const f = fakeDesk({ ...BASE, repoDir: "/home/desk" });
+  const f = fakeDesk({ ...BASE, repoDir: "/srv/me/desk" });
   const seen: string[] = [];
   const read = f.ports.readFile;
   f.ports.readFile = (p) => {
@@ -558,8 +558,8 @@ Deno.test("~ in the settings is the home folder; a relative phrases file is in t
     phrasesFile: "phrases.yaml",
   }, f.ports)
     .catch(() => {});
-  assert(seen.includes("/home/desk/phrases.yaml"), seen.join(", "));
-  assert(seen.includes("/home/desk/puddlerouter.yaml"), seen.join(", "));
+  assert(seen.includes("/srv/me/desk/phrases.yaml"), seen.join(", "));
+  assert(seen.includes("/srv/me/desk/puddlerouter.yaml"), seen.join(", "));
 });
 
 Deno.test("siblings: a request phrase of a sibling recipe belongs to it; a file phrase still fails", async () => {
