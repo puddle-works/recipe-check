@@ -1,0 +1,82 @@
+{
+  "extension": "@puddleworks/recipe-check",
+  "version": "2026.12.27.1",
+  "reviewedAt": "2026-12-27T13:56:14Z",
+  "dimensions": [
+    {
+      "id": "credentials-secrets",
+      "verdict": "pass",
+      "note": "No secrets or tokens. Both settings, deskDir and phrasesFile, are non-sensitive paths. The only environment read is HOME, used to expand a leading ~ (recipe_check.ts:151). Log lines carry the recipe id and counts only."
+    },
+    {
+      "id": "logging-quality",
+      "verdict": "pass",
+      "note": "Structured info logs at start ('Checking recipe {recipe}') and at the end (recipe plus totals), with nothing sensitive (recipe_check.ts:204-216). Unchanged since 2026.12.08.1. Low, carried: the end line is logged just before writeResource."
+    },
+    {
+      "id": "error-handling",
+      "verdict": "pass",
+      "note": "A run outside the Desk throws a plain error naming deskDir and the run's folder (check.ts:513-518). A missing context capability throws naming it (recipe_check.ts:145-146). Per-phrase failures are recorded as answer 'failed' with the error text, not thrown."
+    },
+    {
+      "id": "testing-completeness",
+      "verdict": "pass",
+      "note": "47 model tests pass offline at cc9ed89 (check_test 23, recipe_check_test 18, ci_test 5, workflows_test 1) and 2 .claude tests. They include a canonical-hash test of the v4 spec copy against the agreed c39cb3c3...8496, a test that app-spec.json names v4 and its examples, and a guard that no packaged file names a home folder path. Mutants for those three tests were caught, as the build result records."
+    },
+    {
+      "id": "idempotency-resilience",
+      "verdict": "pass",
+      "note": "Read-only apart from its own result: one result resource per run under the fixed name recipe-check, so a rerun writes a new version of the same record. Executes stop after a 6-second budget (EXECUTE_BUDGET_MS) and at most 40 phrases run (MAX_PHRASES); the rest are reported as not run."
+    },
+    {
+      "id": "api-contracts",
+      "verdict": "pass",
+      "note": "The run method takes one input, recipe, and the router recipe's tag passes it as a captured word to recipe-check-model's run. Tests hold the tag's id, inputs, dataName, empty answer and source to app-spec.json, now source version 4. Code is unchanged from 2026.12.08.1 apart from the deskDir description text."
+    },
+    {
+      "id": "resource-management",
+      "verdict": "pass",
+      "note": "ports.current is set per run and cleared in finally (recipe_check.ts:203-226). Phrase executes are bounded by the 6-second budget and the 40-phrase cap. No files are written; the only write is the result resource."
+    },
+    {
+      "id": "published-surface-hygiene",
+      "verdict": "pass",
+      "note": "No packaged file names a home folder path: a test scans manifest.yaml, the additional files (README.md, LICENSE, recipe-check.app-definition.json), the model and its library code and the workflows for ~/name, $HOME/, ${HOME}/, C:\\Users\\, /Users/<name>, /home/<name> and /root/. The README uses path/to/your-desk. The spec copies under spec/ are not packaged; the v1 copy keeps its old path as the v1 record."
+    },
+    {
+      "id": "schema-strictness",
+      "verdict": "issue",
+      "note": "Low. GlobalArgsSchema and RunArgsSchema are plain z.object without .strict() (recipe_check.ts:29-47), so an unknown key is dropped silently: a probe at cc9ed89 parsed {recipe: 'x', phrases: ['a']} to {recipe: 'x'}, and {deskDir, phrasesFile, recipesVersion} to {deskDir, phrasesFile}. Every field is required, so a misspelt name on its own is refused as missing (probe: {recpie: 'x'} and {deskDir, phrasesFiel} both fail), and no default can stand in for a typo. Fix: .strict() on both schemas, with a test."
+    },
+    {
+      "id": "lifetime-gc",
+      "verdict": "pass",
+      "note": "The result resource has lifetime infinite with garbageCollection 20, so the last 20 runs are kept (recipe_check.ts:193-194)."
+    },
+    {
+      "id": "crud-completeness",
+      "verdict": "na",
+      "note": "A per-run check, not a CRUD lifecycle: the spec's effects are read, and it changes no recipe and no Capture request."
+    },
+    {
+      "id": "preflight-checks",
+      "verdict": "pass",
+      "note": "Before reading anything it checks that deskDir and the run's repo resolve to the same folder, and refuses to run anywhere else with a message saying to create recipe-check-model in the Desk (check.ts:508-518). A recipe whose effects write is matched but never executed (check.ts:358-359)."
+    },
+    {
+      "id": "instance-names",
+      "verdict": "pass",
+      "note": "The result is written under the fixed instance name recipe-check (RESULT_NAME), which the router recipe's dataName reads; a test holds them equal."
+    },
+    {
+      "id": "data-access",
+      "verdict": "pass",
+      "note": "Reads through context.queryData with fixed predicates. The only interpolated value is a request id that must match a UUID pattern first (check.ts:24, 216-236), so a recipe id or phrase never reaches a predicate."
+    },
+    {
+      "id": "version-upgrades",
+      "verdict": "pass",
+      "note": "The package is 2026.12.27.1 in manifest.yaml only. The model's own version stays 2026.12.08.1, since its inputs and record shape don't change (only the deskDir description text does), so existing instances need no upgrade entry (ADR 0002)."
+    }
+  ]
+}
