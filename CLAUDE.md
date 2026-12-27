@@ -84,7 +84,7 @@ It holds one puddle: one extension with one bounded purpose.
 Test recipes against phrases. Built by puddleworks-factory from the app spec `recipe-check`;
 the specification below was agreed before it was handed over.
 
-Spec: [where it was agreed](http://127.0.0.1:3002/requests/6fbbfe2a-6618-423a-b562-e460657eb69f), version 1, hash `bfa0dd4d4b39db709c5ad8a28cdbc274b93e1d25b078dc6cba7fb3e05114f79a`.
+Spec: [where it was agreed](http://127.0.0.1:3002/requests/6fbbfe2a-6618-423a-b562-e460657eb69f), version 4, hash `c39cb3c3a67b9b0fcf868ec77887d73d4973556bb7f995d7ba57630631358496`.
 
 ## Bounded purpose
 
@@ -96,7 +96,7 @@ For one recipe id, send its agreed phrases and the extra phrases set for it thro
 
 ## Settings (set once per model instance)
 
-- `deskDir` — The swamp repo the router runs in, where @puddleworks/recipes and Capture are installed (~/dev/puddleworks-desk). Its puddlerouter.yaml and synced recipe packs are what is checked.
+- `deskDir` — The folder of the Desk checkout: the swamp repo the router runs in, where @puddleworks/recipes and Capture are installed. Its puddlerouter.yaml and synced recipe packs are what is checked.
 - `phrasesFile` — A YAML file of extra phrases per recipe id: phrases that should match the recipe and phrases that should not. A missing file means no extra phrases.
 
 ## Output

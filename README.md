@@ -17,7 +17,15 @@ Your builder will give you a one-line command to run it. It asks for the values 
 Built by puddleworks-factory from the app spec `recipe-check`. The check itself is in `extensions/models/_lib/check.ts`.
 See [CLAUDE.md](CLAUDE.md) for the bounded purpose and what is out of scope.
 
-Spec: [where it was agreed](http://127.0.0.1:3002/requests/6fbbfe2a-6618-423a-b562-e460657eb69f), version 1, hash `bfa0dd4d4b39db709c5ad8a28cdbc274b93e1d25b078dc6cba7fb3e05114f79a`.
+Spec: [where it was agreed](http://127.0.0.1:3002/requests/6fbbfe2a-6618-423a-b562-e460657eb69f), version 4, hash `c39cb3c3a67b9b0fcf868ec77887d73d4973556bb7f995d7ba57630631358496`.
+
+Version 3 renamed the example recipe capture-latest to capture-last-requests,
+and version 4 says the phrases run in "the Desk checkout (a setting)" rather
+than naming a local path. Nothing else about the check changed. The agreed
+copy is
+`spec/requests/6fbbfe2a-6618-423a-b562-e460657eb69f/outcome-spec.v4.json`, and
+a test recomputes its hash. See
+[ADR 0002](docs/adr/0002-build-from-request-97-version-4.md).
 
 - Extension: `@puddleworks/recipe-check` in `extensions/models/recipe_check.ts`
 - Entry point: workflow `@puddleworks/recipe-check` in
@@ -31,13 +39,13 @@ Spec: [where it was agreed](http://127.0.0.1:3002/requests/6fbbfe2a-6618-423a-b5
 
 recipe-check must run in the desk: the swamp repo the router runs in, where
 `@puddleworks/recipes` is installed. It refuses to run anywhere else, because
-it checks the recipes that repo has. In the desk (`~/dev/puddleworks-desk`
-below), create two model instances:
+it checks the recipes that repo has. In your Desk checkout (`path/to/your-desk`
+below; use your own folder), create two model instances:
 
 ```bash
-cd ~/dev/puddleworks-desk
+cd path/to/your-desk
 swamp model create @puddleworks/recipe-check recipe-check-model \
-  --global-arg deskDir=~/dev/puddleworks-desk \
+  --global-arg deskDir=path/to/your-desk \
   --global-arg phrasesFile=recipe-check-phrases.yaml
 swamp model create @puddleworks/recipes recipe-check-recipes
 ```
@@ -55,20 +63,20 @@ Extra phrases per recipe id, beside the agreed phrases the recipe's request
 has. A missing file, or a recipe it doesn't name, means no extra phrases.
 
 ```yaml
-capture-latest:
-  match:            # should reach capture-latest
-    - what's the latest request
+capture-last-requests:
+  match:            # should reach capture-last-requests
+    - last 5 requests in capture
   noMatch:          # should not reach it
     - what's the latest commit
 ```
 
 ### Run it
 
-Ask the router "check recipe capture-latest", or run it by hand:
+Ask the router "check recipe capture-last-requests", or run it by hand:
 
 ```bash
-cd ~/dev/puddleworks-desk
-swamp workflow run @puddleworks/recipe-check --input recipe=capture-latest
+cd path/to/your-desk
+swamp workflow run @puddleworks/recipe-check --input recipe=capture-last-requests
 ```
 
 Each phrase gives one line, failures first, then the totals. A phrase is

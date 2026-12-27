@@ -28,7 +28,7 @@ import {
 /** Settings fixed once per model instance by the builder, not the person running it. */
 export const GlobalArgsSchema = z.object({
   deskDir: z.string().min(1).describe(
-    "The swamp repo the router runs in, where @puddleworks/recipes and Capture are installed (~/dev/puddleworks-desk). Its puddlerouter.yaml and synced recipe packs are what is checked.",
+    "The folder of the Desk checkout: the swamp repo the router runs in, where @puddleworks/recipes and Capture are installed. Its puddlerouter.yaml and synced recipe packs are what is checked.",
   ),
   phrasesFile: z.string().min(1).describe(
     "A YAML file of extra phrases per recipe id: phrases that should match the recipe and phrases that should not. A missing file means no extra phrases.",

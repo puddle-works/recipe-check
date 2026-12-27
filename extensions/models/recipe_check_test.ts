@@ -152,6 +152,78 @@ Deno.test("the recipe calls this model's run with the captured id, on recipe-che
   assert(wf.tags.maxReruns && wf.tags.maxWallClock);
 });
 
+/** Request #97's agreed spec, version 4, as Capture stores its hash. */
+const SPEC_V4 =
+  "spec/requests/6fbbfe2a-6618-423a-b562-e460657eb69f/outcome-spec.v4.json";
+const SPEC_V4_HASH =
+  "c39cb3c3a67b9b0fcf868ec77887d73d4973556bb7f995d7ba57630631358496";
+
+/** Capture's canonical form: keys sorted at every depth, no whitespace. */
+function canonical(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(canonical).join(",")}]`;
+  if (typeof v === "object" && v !== null) {
+    const o = v as Record<string, unknown>;
+    return `{${
+      Object.keys(o).sort().map((k) =>
+        `${JSON.stringify(k)}:${canonical(o[k])}`
+      ).join(",")
+    }}`;
+  }
+  return JSON.stringify(v);
+}
+
+async function sha256(text: string): Promise<string> {
+  const d = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(text),
+  );
+  return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+Deno.test("the committed v4 spec copy hashes to the agreed specHash", async () => {
+  assertEquals(
+    await sha256(canonical(JSON.parse(read(SPEC_V4)))),
+    SPEC_V4_HASH,
+  );
+});
+
+Deno.test("the app spec names version 4, its hash and its recipe examples", () => {
+  const v4 = JSON.parse(read(SPEC_V4));
+  assertEquals(appSpec().source.version, 4);
+  assertEquals(appSpec().source.specHash, SPEC_V4_HASH);
+  assertEquals(appSpec().specification.recipe.examples, v4.recipe.examples);
+  assertEquals(appSpec().specification.recipe.whenEmpty, v4.recipe.whenEmpty);
+  assertEquals(appSpec().specification.recipe.pieces, v4.recipe.pieces);
+});
+
+Deno.test("no packaged file names a home folder path", () => {
+  // deno-lint-ignore no-explicit-any
+  const m = parseYaml(read("manifest.yaml")) as any;
+  const lib = [...Deno.readDirSync(new URL("extensions/models/_lib/", ROOT))]
+    .map((e) => e.name)
+    .filter((n) => n.endsWith(".ts") && !n.endsWith("_test.ts"))
+    .map((n) => `extensions/models/_lib/${n}`);
+  const files = [
+    "manifest.yaml",
+    ...m.additionalFiles,
+    ...m.models.map((f: string) => `extensions/models/${f}`),
+    ...lib,
+    ...m.workflows.map((f: string) => `workflows/${f}`),
+  ];
+  assert(files.includes("README.md"));
+  // ~/x, $HOME/ or ${HOME}/, C:\Users\, /Users/<name>, /home/<name>, /root/.
+  // A bare "~/" (the expansion code) and "~ is your home folder" don't match.
+  const home =
+    /~\/[\w.-]|\$\{?HOME\}?\/|\b[A-Za-z]:\\Users\\|\/Users\/[^\s/"'`]+|\/home\/[a-z_][\w-]*|\/root\//;
+  const hits = files.flatMap((f: string) =>
+    read(f).split("\n").flatMap((line, i) =>
+      home.test(line) ? [`${f}:${i + 1}`] : []
+    )
+  );
+  assertEquals(hits, []);
+});
+
 Deno.test("the manifest lists the recipe, its labels and the recipes dependency", () => {
   // deno-lint-ignore no-explicit-any
   const m = parseYaml(read("manifest.yaml")) as any;

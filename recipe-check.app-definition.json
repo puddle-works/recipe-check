@@ -6,7 +6,7 @@
   "settings": [
     {
       "name": "deskDir",
-      "description": "The swamp repo the router runs in, where @puddleworks/recipes and Capture are installed (~/dev/puddleworks-desk). Its puddlerouter.yaml and synced recipe packs are what is checked.",
+      "description": "The folder of the Desk checkout: the swamp repo the router runs in, where @puddleworks/recipes and Capture are installed. Its puddlerouter.yaml and synced recipe packs are what is checked.",
       "sensitive": false
     },
     {

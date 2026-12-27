@@ -23,7 +23,7 @@
     "settings": [
       {
         "name": "deskDir",
-        "description": "The swamp repo the router runs in, where @puddleworks/recipes and Capture are installed (~/dev/puddleworks-desk). Its puddlerouter.yaml and synced recipe packs are what is checked.",
+        "description": "The folder of the Desk checkout: the swamp repo the router runs in, where @puddleworks/recipes and Capture are installed. Its puddlerouter.yaml and synced recipe packs are what is checked.",
         "sensitive": false
       },
       {
@@ -35,8 +35,8 @@
     "recipe": {
       "examples": [
         {
-          "phrase": "check recipe capture-latest",
-          "answer": "Pass or fail for each phrase of the capture-latest recipe: the recipe it matched, the captured pieces and whether an answer came back, then the totals."
+          "phrase": "check recipe capture-last-requests",
+          "answer": "Pass or fail for each phrase of the capture-last-requests recipe: the recipe it matched, the captured pieces and whether an answer came back, then the totals."
         },
         {
           "phrase": "check recipe github-ci-status",
@@ -59,7 +59,7 @@
   },
   "source": {
     "url": "http://127.0.0.1:3002/requests/6fbbfe2a-6618-423a-b562-e460657eb69f",
-    "version": 1,
-    "specHash": "bfa0dd4d4b39db709c5ad8a28cdbc274b93e1d25b078dc6cba7fb3e05114f79a"
+    "version": 4,
+    "specHash": "c39cb3c3a67b9b0fcf868ec77887d73d4973556bb7f995d7ba57630631358496"
   }
 }
