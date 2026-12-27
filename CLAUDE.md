@@ -128,7 +128,8 @@ settings above do not name.
 - The result is written as spec `result`, instance `recipe-check`, which the
   recipe's `dataName` reads; the instance name keeps it apart from the
   recipes engine's own `result`.
-- Tests need `--allow-read` only.
+- Tests need `--allow-read`, and `--allow-run` for `ci_test.ts`, which runs
+  CI's registry check with a stand-in curl.
 
 ## Recipe
 

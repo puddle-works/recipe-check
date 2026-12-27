@@ -91,9 +91,25 @@ best run by hand. Later checks reuse the index.
 ```bash
 DENO=$(swamp doctor extensions --json | jq -r '.denoPath')
 $DENO check extensions/models/recipe_check.ts
-$DENO test --allow-read extensions/models/
+$DENO test --allow-read --allow-run extensions/models/
 ```
+
+The tests need `--allow-run` because `extensions/models/ci_test.ts` runs CI's
+registry check with a stand-in `curl` (`testdata/path-curl/curl`); no test
+reads the network.
 
 CI (`.github/workflows/ci.yml`) runs the tests and a publish dry run. The
 dry run needs two repository secrets, `SWAMP_API_KEY` and
-`SWAMP_SIGNIN_TOKEN`: `swamp auth token create` prints both.
+`SWAMP_SIGNIN_TOKEN`: `swamp auth token create` prints both. Before the dry
+run, CI asks the registry for the extension's latest published version, with
+a 30-second limit (`.github/scripts/published-check.sh`):
+
+- a 200 whose latest version is exactly the manifest version skips the dry
+  run with an "already published" notice, since the dry run would only refuse
+  that version;
+- a 404, or a 200 with a different or missing version, runs the dry run, and a
+  failed dry run still fails CI;
+- any other answer, or no answer, fails CI.
+
+See
+[ADR 0001](docs/adr/0001-skip-the-publish-dry-run-for-a-published-version.md).

@@ -13,7 +13,7 @@ jobs:
       - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
         with:
           deno-version: 2.9.7
-      - run: deno test --allow-read extensions/models/
+      - run: deno test --allow-read --allow-run extensions/models/
       # The hook that asks before an adversarial review round (.claude/).
       - run: deno test --allow-read --allow-run .claude/
   contracts:
@@ -24,12 +24,27 @@ jobs:
     uses: puddle-works/puddle-tooling/.github/workflows/guardrails-check.yml@v0.1.1
     with:
       tooling-ref: v0.1.1
+  # The publish dry run refuses a version that is already published, so after
+  # a release it would fail on main until the next bump. Skip it only when the
+  # manifest version is exactly the registry's latest; any other registry
+  # answer fails this job, and every other publish failure still fails.
+  published:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      already: ${{ steps.check.outputs.already }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - id: check
+        run: bash .github/scripts/published-check.sh
   publish:
+    needs: published
+    if: needs.published.outputs.already != 'true'
     uses: puddle-works/puddle-tooling/.github/workflows/publish.yml@v0.1.1
     with:
       visibility: private # must equal visibility: in manifest.yaml
       dry-run: true # false pushes
-      tests: deno test --allow-read extensions/models/
+      tests: deno test --allow-read --allow-run extensions/models/
       tooling-ref: v0.1.1
     secrets:
       SWAMP_API_KEY: ${{ secrets.SWAMP_API_KEY }}
