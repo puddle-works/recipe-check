@@ -59,8 +59,10 @@ A relative `phrasesFile` is read in the desk; `~` is your home folder.
 
 ### The phrases file
 
-Extra phrases per recipe id, beside the agreed phrases the recipe's request
-has. A missing file, or a recipe it doesn't name, means no extra phrases.
+Extra phrases per recipe id, beside the agreed phrases the recipe's request has.
+The check reads those agreed phrases from the outcome spec Capture saves when
+the request is agreed, and from nothing else Capture stores under the same name.
+A missing file, or a recipe it doesn't name, means no extra phrases.
 
 ```yaml
 capture-last-requests:

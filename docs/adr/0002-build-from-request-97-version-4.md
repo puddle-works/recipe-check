@@ -46,13 +46,15 @@ version:
   checkout", and the README's setup and run commands use `path/to/your-desk`. A
   test fails if a packaged file (`manifest.yaml`, its additional files, models
   and their library code, and workflows) names a home folder path: `~/` followed
-  by a name, `$HOME/` or `${HOME}/`, `C:\Users\`, `/Users/<name>`,
-  `/home/<name>` or `/root/`. The tilde-expansion code's bare `~/` doesn't
-  count.
+  by a name, `$HOME/` or `${HOME}/` (or with a backslash), `%USERPROFILE%`,
+  `$env:USERPROFILE`, `C:\Users\` (any drive, either case, or with escaped
+  backslashes), `/Users/<name>`, `/home/<name>` or `/root/`. The tilde-expansion
+  code's bare `~/` doesn't count.
 - Give the package its own version label, 2026.12.27.1, in `manifest.yaml` only.
   The model's own version in `extensions/models/recipe_check.ts` stays
   2026.12.08.1, since its inputs and record shape don't change (only a setting's
-  description text does), so instances need no upgrade.
+  description text does), so instances need no migration. The model declares one
+  upgrade entry for 2026.12.08.1 that changes nothing (ADR 0004).
 
 ## Consequences
 

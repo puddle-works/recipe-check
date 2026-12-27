@@ -51,8 +51,16 @@ interface Desk {
   syncFails?: string;
   /** puddlerouter.yaml text. */
   routerYaml?: string;
-  /** Outcome specs by request id. */
+  /** Outcome specs by request id, as Capture's outcomeSpec records. */
   specs?: Record<string, { version: number; phrases: string[] }>;
+  /**
+   * Records another spec of Capture's model type writes under the same
+   * outcome-spec-<id> name, by request id. The store lists them first.
+   */
+  otherSpecs?: Record<
+    string,
+    { specName: string; version: number; phrases: string[] }
+  >;
   /** The phrases file text; undefined for missing. */
   phrasesFile?: string;
   /** Phrase to what it matches; a phrase not listed matches nothing. */
@@ -180,19 +188,31 @@ function fakeDesk(desk: Desk) {
         return Promise.resolve(out);
       }
       const spec = /name == "outcome-spec-([^"]+)"/.exec(predicate);
-      const s = spec ? desk.specs?.[spec[1]] : undefined;
-      if (!s) return Promise.resolve([]);
-      return Promise.resolve([{
-        name: `outcome-spec-${spec![1]}`,
-        attributes: {
-          specification: {
-            version: s.version,
-            recipe: {
-              examples: s.phrases.map((phrase) => ({ phrase, answer: "x" })),
+      if (!spec) return Promise.resolve([]);
+      const id = spec[1];
+      const other = desk.otherSpecs?.[id];
+      const own = desk.specs?.[id];
+      const stored = [
+        ...(other ? [other] : []),
+        ...(own ? [{ specName: "outcomeSpec", ...own }] : []),
+      ];
+      // Like the store, a specName clause keeps only that spec's records.
+      const only = /specName == "([^"]+)"/.exec(predicate)?.[1];
+      return Promise.resolve(
+        stored.filter((r) => only === undefined || r.specName === only).map((
+          r,
+        ) => ({
+          name: `outcome-spec-${id}`,
+          attributes: {
+            specification: {
+              version: r.version,
+              recipe: {
+                examples: r.phrases.map((phrase) => ({ phrase, answer: "x" })),
+              },
             },
           },
-        },
-      }]);
+        })),
+      );
     },
   };
   return { ports, calls, queries };
@@ -455,7 +475,7 @@ Deno.test("phrases: request examples by source, file extras, missing file, dupli
   assert(
     queries.some((q) =>
       q ===
-        `modelType == "@puddleworks/capture/requests" && name == "outcome-spec-${REQ_A}"`
+        `modelType == "@puddleworks/capture/requests" && specName == "outcomeSpec" && name == "outcome-spec-${REQ_A}"`
     ),
   );
   assertEquals(check.items.map((i) => [i.phrase, i.expect, i.from]), [
@@ -467,6 +487,24 @@ Deno.test("phrases: request examples by source, file extras, missing file, dupli
 
   const missing = await run("stale-repos", { ...BASE, phrasesFile: undefined });
   assertEquals(missing.check.items.length, 2);
+});
+
+Deno.test("request phrases come only from Capture's outcomeSpec record, not another spec's record of the same name", async () => {
+  const { check } = await run("stale-repos", {
+    ...BASE,
+    otherSpecs: {
+      [REQ_A]: {
+        specName: "outcomeSpecMarkdown",
+        version: 9,
+        phrases: ["show my calendar"],
+      },
+    },
+    phrasesFile: undefined,
+  });
+  assertEquals(check.items.map((i) => [i.phrase, i.from]), [
+    ["which repos are stale", "request"],
+    ["stale repos 30", "request"],
+  ]);
 });
 
 Deno.test("a phrases file that does not parse fails the run naming the file", async () => {

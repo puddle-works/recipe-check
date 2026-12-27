@@ -185,6 +185,14 @@ export const model = {
   type: "@puddleworks/recipe-check",
   version: "2026.12.08.1",
   globalArguments: GlobalArgsSchema,
+  upgrades: [
+    {
+      toVersion: "2026.12.08.1",
+      description:
+        "The first version of recipe-check. There is nothing to migrate.",
+      upgradeAttributes: (old: Record<string, unknown>) => old,
+    },
+  ],
   resources: {
     result: {
       description:

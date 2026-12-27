@@ -232,8 +232,10 @@ async function requestPhrases(
 ): Promise<{ phrases: string[]; version?: number }> {
   const id = requestId(recipe.source);
   if (!id) return { phrases: [] };
+  // Capture writes the outcome-spec/v1 document as its outcomeSpec resource;
+  // another spec of the same type could reuse the name.
   const records = await ports.queryData(
-    `modelType == "@puddleworks/capture/requests" && name == "outcome-spec-${id}"`,
+    `modelType == "@puddleworks/capture/requests" && specName == "outcomeSpec" && name == "outcome-spec-${id}"`,
   );
   const spec = isObj(records[0]?.attributes) &&
       isObj((records[0].attributes as Obj).specification)

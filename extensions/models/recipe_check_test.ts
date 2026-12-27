@@ -29,6 +29,13 @@ Deno.test("model type matches the app spec", () => {
   assertEquals(model.type, "@puddleworks/recipe-check");
 });
 
+Deno.test("the upgrade chain ends at the model version and leaves settings as they are", () => {
+  assertEquals(model.upgrades.at(-1)?.toVersion, model.version);
+  for (const u of model.upgrades) {
+    assertEquals(u.upgradeAttributes({ ...SETTINGS }), SETTINGS);
+  }
+});
+
 Deno.test("run arguments are exactly the specification inputs", () => {
   assertEquals(Object.keys(RunArgsSchema.shape).sort(), ["recipe"]);
 });
@@ -212,10 +219,12 @@ Deno.test("no packaged file names a home folder path", () => {
     ...m.workflows.map((f: string) => `workflows/${f}`),
   ];
   assert(files.includes("README.md"));
-  // ~/x, $HOME/ or ${HOME}/, C:\Users\, /Users/<name>, /home/<name>, /root/.
-  // A bare "~/" (the expansion code) and "~ is your home folder" don't match.
+  // ~/x, $HOME/ or ${HOME}/ (or with \), %USERPROFILE%, $env:USERPROFILE,
+  // C:\Users\ (or with escaped backslashes), /Users/<name>, /home/<name>,
+  // /root/. A bare "~/" (the expansion code) and "~ is your home folder" don't
+  // match.
   const home =
-    /~\/[\w.-]|\$\{?HOME\}?\/|\b[A-Za-z]:\\Users\\|\/Users\/[^\s/"'`]+|\/home\/[a-z_][\w-]*|\/root\//;
+    /~\/[\w.-]|\$\{?HOME\}?[\/\\]|%USERPROFILE%|\$env:USERPROFILE|\b[A-Za-z]:\\{1,2}[Uu]sers\\{1,2}|\/Users\/[^\s/"'`]+|\/home\/[a-z_][\w-]*|\/root\//;
   const hits = files.flatMap((f: string) =>
     read(f).split("\n").flatMap((line, i) =>
       home.test(line) ? [`${f}:${i + 1}`] : []
