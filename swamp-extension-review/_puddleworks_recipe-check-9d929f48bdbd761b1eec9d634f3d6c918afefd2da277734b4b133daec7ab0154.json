@@ -1,7 +1,7 @@
 {
   "extension": "@puddleworks/recipe-check",
   "version": "2026.12.27.1",
-  "reviewedAt": "2026-12-27T13:56:14Z",
+  "reviewedAt": "2026-12-27T14:27:49Z",
   "dimensions": [
     {
       "id": "credentials-secrets",
@@ -21,7 +21,7 @@
     {
       "id": "testing-completeness",
       "verdict": "pass",
-      "note": "47 model tests pass offline at cc9ed89 (check_test 23, recipe_check_test 18, ci_test 5, workflows_test 1) and 2 .claude tests. They include a canonical-hash test of the v4 spec copy against the agreed c39cb3c3...8496, a test that app-spec.json names v4 and its examples, and a guard that no packaged file names a home folder path. Mutants for those three tests were caught, as the build result records."
+      "note": "47 model tests pass offline at V 4533f27, contentHash 9d929f48...0154 (check_test 23, recipe_check_test 18, ci_test 5, workflows_test 1) and 2 .claude tests. They include a canonical-hash test of the v4 spec copy against the agreed c39cb3c3...8496, a test that app-spec.json names v4 and its examples, and a guard that no packaged file names a home folder path. Mutants for those three tests were caught, as the build result records."
     },
     {
       "id": "idempotency-resilience",
@@ -41,12 +41,12 @@
     {
       "id": "published-surface-hygiene",
       "verdict": "pass",
-      "note": "No packaged file names a home folder path: a test scans manifest.yaml, the additional files (README.md, LICENSE, recipe-check.app-definition.json), the model and its library code and the workflows for ~/name, $HOME/, ${HOME}/, C:\\Users\\, /Users/<name>, /home/<name> and /root/. The README uses path/to/your-desk. The spec copies under spec/ are not packaged; the v1 copy keeps its old path as the v1 record."
+      "note": "No packaged file names a home folder path: a test scans manifest.yaml, the additional files (README.md, LICENSE, recipe-check.app-definition.json), the model and its library code and the workflows for ~/name, $HOME/, ${HOME}/, C:\\Users\\, /Users/<name>, /home/<name> and /root/. The README uses path/to/your-desk. The spec copies under spec/ are not packaged; the v1 copy keeps its old path as the v1 record. Visibility is public from 2026.12.27.1: manifest.yaml says visibility: public, the CI publish input matches it, and ADR 0003 records why (the earlier setting was the skeleton default with no reason). 2026.12.08.1 keeps the visibility it was published with."
     },
     {
       "id": "schema-strictness",
       "verdict": "issue",
-      "note": "Low. GlobalArgsSchema and RunArgsSchema are plain z.object without .strict() (recipe_check.ts:29-47), so an unknown key is dropped silently: a probe at cc9ed89 parsed {recipe: 'x', phrases: ['a']} to {recipe: 'x'}, and {deskDir, phrasesFile, recipesVersion} to {deskDir, phrasesFile}. Every field is required, so a misspelt name on its own is refused as missing (probe: {recpie: 'x'} and {deskDir, phrasesFiel} both fail), and no default can stand in for a typo. Fix: .strict() on both schemas, with a test."
+      "note": "Low. GlobalArgsSchema and RunArgsSchema are plain z.object without .strict() (recipe_check.ts:29-47), so an unknown key is dropped silently: a probe at V 4533f27 parsed {recipe: 'x', phrases: ['a']} to {recipe: 'x'}, and {deskDir, phrasesFile, recipesVersion} to {deskDir, phrasesFile}. Every field is required, so a misspelt name on its own is refused as missing (probe: {recpie: 'x'} and {deskDir, phrasesFiel} both fail), and no default can stand in for a typo. Fix: .strict() on both schemas, with a test."
     },
     {
       "id": "lifetime-gc",
