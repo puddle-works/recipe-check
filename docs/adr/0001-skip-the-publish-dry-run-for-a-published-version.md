@@ -43,12 +43,15 @@ job's `tests`, and in `make test`), because the check's tests run the script.
 - A new version is still dry-run on every push, and its failures still show.
 - CI now depends on the registry answering; when it doesn't, CI fails and has to
   be rerun.
-- recipe-check is private, and the check asks without credentials. On 27 Dec
-  2026, `/latest` for @puddleworks/recipe-check answered HTTP 200 without
-  credentials, with `latestVersion` 2026.12.08.1, and CI run 52095009405 on main
-  then skipped the publish dry run. If the registry ever answers 404 instead, CI
-  runs the dry run and fails on the published version again; if it answers 401
-  or 403, the `published` job fails. Neither skips publish by mistake.
+- recipe-check was private when this was decided, and the check asks without
+  credentials. On 27 Dec 2026, `/latest` for @puddleworks/recipe-check answered
+  HTTP 200 without credentials, with `latestVersion` 2026.12.08.1, and CI run
+  52095009405 on main then skipped the publish dry run. If the registry ever
+  answers 404 instead, CI runs the dry run and fails on the published version
+  again; if it answers 401 or 403, the `published` job fails. Neither skips
+  publish by mistake. From 2026.12.27.1 recipe-check is public (ADR 0003); the
+  check still asks without credentials, which a public extension's `/latest`
+  answers.
 - The script's behaviour is tested with a stand-in curl
   (extensions/models/ci_test.ts); the registry's real address and answer shape
   are taken from verified-install's check and are not tested offline.
