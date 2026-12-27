@@ -28,8 +28,10 @@ extension's latest version, with a 30-second limit and no credentials. Only a
 `already=true`, and only then is the publish job skipped. A 404, or a 200 with
 another or no version, sets `already=false` and the publish job runs as before.
 Any other answer, a body that is not JSON, or no answer fails the `published`
-job, so CI fails rather than skipping on a guess. The publish job itself is
-unchanged apart from waiting for the check, so a failed dry run still fails CI.
+job, so CI fails rather than skipping on a guess. The `published` job runs on
+every event, with no condition of its own, since skipping it would skip publish
+too. The publish job itself is unchanged apart from waiting for the check and
+the `--allow-run` in its `tests` (below), so a failed dry run still fails CI.
 
 The extension tests now run with `--allow-run` (in CI's test job, in the publish
 job's `tests`, and in `make test`), because the check's tests run the script.
@@ -41,12 +43,12 @@ job's `tests`, and in `make test`), because the check's tests run the script.
 - A new version is still dry-run on every push, and its failures still show.
 - CI now depends on the registry answering; when it doesn't, CI fails and has to
   be rerun.
-- recipe-check is private, and the check asks without credentials. That the
-  registry answers `/latest` for a private extension without credentials is an
-  assumption, taken from the other repositories' checks and not tested here. If
-  the registry instead answers 404, CI runs the dry run and stays red as before;
-  if it answers 401 or 403, the `published` job fails. Neither skips publish by
-  mistake. The first CI run on main shows which answer it gives.
+- recipe-check is private, and the check asks without credentials. On 27 Dec
+  2026, `/latest` for @puddleworks/recipe-check answered HTTP 200 without
+  credentials, with `latestVersion` 2026.12.08.1, and CI run 52095009405 on main
+  then skipped the publish dry run. If the registry ever answers 404 instead, CI
+  runs the dry run and fails on the published version again; if it answers 401
+  or 403, the `published` job fails. Neither skips publish by mistake.
 - The script's behaviour is tested with a stand-in curl
   (extensions/models/ci_test.ts); the registry's real address and answer shape
   are taken from verified-install's check and are not tested offline.

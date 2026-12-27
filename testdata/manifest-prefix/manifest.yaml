@@ -1,0 +1,4 @@
+# A manifest for ci_test.ts whose version has the registry's latest as a
+# strict prefix, so the check must compare versions exactly.
+name: "@puddleworks/recipe-check"
+version: "2026.12.08.10"

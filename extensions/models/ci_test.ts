@@ -17,11 +17,14 @@ const manifest = parse(
   await Deno.readTextFile(new URL("manifest.yaml", root)),
 ) as { name: string; version: string };
 
-/** Runs the check with the stand-in curl; $GITHUB_OUTPUT goes to stderr. */
-async function check(fake: Record<string, string>) {
+/**
+ * Runs the check with the stand-in curl; $GITHUB_OUTPUT goes to stderr. `dir`
+ * holds the manifest.yaml it reads (default: the repository root).
+ */
+async function check(fake: Record<string, string>, dir = root.pathname) {
   const out = await new Deno.Command("bash", {
     args: [script],
-    cwd: root.pathname,
+    cwd: dir,
     clearEnv: true,
     env: {
       PATH: `${curlDir}:/usr/bin:/bin`,
@@ -58,6 +61,8 @@ Deno.test("CI skips the publish job only when the check says the version is alre
   assertEquals(publish.if, "needs.published.outputs.already != 'true'");
   assertEquals(Object.hasOwn(publish, "continue-on-error"), false);
   assertEquals(Object.hasOwn(published, "continue-on-error"), false);
+  // The check runs on every event; a condition on it would skip publish too.
+  assertEquals(Object.hasOwn(published, "if"), false);
 });
 
 Deno.test("the check says already=true only for the manifest's exact version", async () => {
@@ -97,6 +102,45 @@ Deno.test("the check says already=true only for the manifest's exact version", a
     const r = await check(fake);
     assertEquals([r.code, r.already], [0, "false"], what);
   }
+});
+
+Deno.test("the check compares versions exactly, not as prefixes", async () => {
+  const dir = new URL("testdata/manifest-prefix", root).pathname;
+  const prefix = await check({
+    FAKE_CODE: "200",
+    FAKE_BODY: body("2026.12.08.1"),
+  }, dir);
+  assertEquals([prefix.code, prefix.already], [0, "false"], prefix.stdout);
+  // The same fixture's own version does count, so it is the one read.
+  const own = await check({
+    FAKE_CODE: "200",
+    FAKE_BODY: body("2026.12.08.10"),
+  }, dir);
+  assertEquals([own.code, own.already], [0, "true"], own.stdout);
+});
+
+Deno.test("every run of the extension tests may run the check", async () => {
+  const ci = parse(
+    await Deno.readTextFile(new URL(".github/workflows/ci.yml", root)),
+  ) as {
+    jobs: {
+      test: { steps: { run?: string }[] };
+      publish: { with: { tests: string } };
+    };
+  };
+  const runsRun = (command: string | undefined) =>
+    /(^|\s)--allow-run(\s|$)/.test(command ?? "");
+  const testStep = ci.jobs.test.steps.find((s) =>
+    s.run?.includes("extensions/models/")
+  );
+  assert(runsRun(testStep?.run), `test job: ${testStep?.run}`);
+  assert(
+    runsRun(ci.jobs.publish.with.tests),
+    `publish tests: ${ci.jobs.publish.with.tests}`,
+  );
+  const make = await Deno.readTextFile(new URL("Makefile", root));
+  const line = make.split("\n").find((l) => l.includes("extensions/models/"));
+  assert(runsRun(line), `make test: ${line}`);
 });
 
 Deno.test("the check fails CI, rather than skipping publish, on any other registry answer", async () => {
